@@ -70,10 +70,20 @@ d'appairage.
 Docker :
 
 ```sh
+# Réglages du conteneur actuel (adresse de la chaudière, mot de passe JSON…), à noter avant de le supprimer
+docker inspect granulink-agent --format '{{json .Config.Env}}'
+
 docker pull ghcr.io/domotrique/granulink-agent:1
 docker stop granulink-agent && docker rm granulink-agent
-# puis relancer la commande « docker run » d'origine, sans GRANULINK_PAIRING_CODE
+docker run -d --name granulink-agent --restart unless-stopped \
+  -e GRANULINK_SERVER=https://app.granulink.fr \
+  -e BOILER_URL=http://192.168.1.20 \
+  -v granulink-agent-data:/data \
+  ghcr.io/domotrique/granulink-agent:1
 ```
+
+Garder le même nom de volume (il contient le jeton) ; firmware V4 : ajouter `-e BOILER_JSON_PASSWORD=…` ;
+chaudière ou Granulink sur la même machine que Docker : reprendre la ligne `--add-host` de l'installation.
 
 Docker Compose : `docker compose pull` puis `docker compose up -d`.
 
