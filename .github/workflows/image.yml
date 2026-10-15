@@ -1,14 +1,15 @@
 # Publie l'image Docker du connecteur Granulink sur GitHub Container Registry
 # (ghcr.io/<propriétaire>/granulink-agent), pour PC/NAS (amd64) et Raspberry Pi (arm64, armv7).
 #
-# Déclenchement : pousser une étiquette vX.Y.Z (git tag v1.3.0 && git push origin v1.3.0) ou publier une release
-# avec cette étiquette, ou lancer le workflow à la main depuis l'onglet Actions.
+# Déclenchement : pousser une étiquette de version, v1.3.0 ou 1.3.0 (git tag v1.3.0 && git push origin v1.3.0), ou
+# publier une release avec cette étiquette. Lancé à la main depuis l'onglet Actions, il ne publie qu'une image de
+# test étiquetée sha-<commit> (ni 1.3.0, ni 1, ni latest).
 # Ce dépôt ne contient que le connecteur : l'image n'embarque que granulink-agent.mjs (.dockerignore).
 name: Image du connecteur
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+", "[0-9]+.[0-9]+.[0-9]+"]
   workflow_dispatch:
 
 permissions:
@@ -29,10 +30,10 @@ jobs:
         run: npm ci && npm test
 
       - name: Version du connecteur identique à l'étiquette
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/')
         run: |
           version=$(grep -oP 'AGENT_VERSION = "\K[^"]+' granulink-agent.mjs)
-          test "v$version" = "$GITHUB_REF_NAME" || { echo "AGENT_VERSION=$version, étiquette $GITHUB_REF_NAME"; exit 1; }
+          test "$version" = "${GITHUB_REF_NAME#v}" || { echo "AGENT_VERSION=$version, étiquette $GITHUB_REF_NAME"; exit 1; }
 
       - name: Nom de l'image (en minuscules)
         id: image
@@ -55,7 +56,7 @@ jobs:
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}
-            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/') }}
             type=sha,enable=${{ github.event_name == 'workflow_dispatch' }}
 
       - uses: docker/build-push-action@v6
