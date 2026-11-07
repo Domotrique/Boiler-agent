@@ -168,9 +168,18 @@ describe("connecteur : interface JSON (firmware V4)", () => {
       modulationPct: 0,
       boilerStatus: 99,
       heatingPumpOn: false,
+      dhwTempC: null,
+      dhwTempSetC: null,
+      dhwPumpOn: null,
       pelletCounterTodayKg: 0,
       pelletCounterYesterdayKg: 0,
     })
+  })
+
+  it("ballon d'eau chaude (ww1) : sonde haute, consigne, recharge en cours", () => {
+    const data = { ...v3, ww1: { L_temp_set: "550", L_ontemp_act: "482", L_offtemp_act: "421", L_pump: "true" } }
+    const r = readingFromJson(data)
+    expect([r.dhwTempC, r.dhwTempSetC, r.dhwPumpOn]).toEqual([48.2, 55, true])
   })
 
   it("température des fumées (pe1.L_ext_temp) jamais prise pour la température extérieure", () => {

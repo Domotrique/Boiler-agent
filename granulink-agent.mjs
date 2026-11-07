@@ -33,7 +33,7 @@ import { hostname } from "node:os"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
 
-export const AGENT_VERSION = "1.3.0"
+export const AGENT_VERSION = "1.4.0"
 
 const LOGFILES_PATH = "/logfiles/pelletronic"
 const BOILER_LISTING_TIMEOUT_MS = 10_000
@@ -259,6 +259,7 @@ export function readingFromJson(data, at = new Date(), memory = {}) {
   const system = data?.system ?? {}
   const pe = data?.pe1 ?? {}
   const hk = data?.hk1 ?? {}
+  const ww = data?.ww1 ?? {}
   if (!data || typeof data !== "object" || Object.keys(pe).length === 0) {
     // Régulation Ökofen sans chaudière à granulés (pompe à chaleur, solaire seul) : rien à suivre
     throw new Error(
@@ -281,6 +282,10 @@ export function readingFromJson(data, at = new Date(), memory = {}) {
     modulationPct: jsonNumber(pe.L_modulation),
     boilerStatus: boilerState(pe, memory),
     heatingPumpOn: jsonBool(hk.L_pump),
+    // Ballon d'eau chaude géré par la régulation : sonde haute, consigne, recharge en cours
+    dhwTempC: tenths(ww.L_ontemp_act),
+    dhwTempSetC: tenths(ww.L_temp_set),
+    dhwPumpOn: jsonBool(ww.L_pump),
     pelletCounterTodayKg: jsonNumber(pe.storage_fill_today ?? pe.L_pellets_today ?? pe.L_storage_fill_today),
     pelletCounterYesterdayKg: jsonNumber(
       pe.storage_fill_yesterday ?? pe.L_pellets_yesterday ?? pe.L_storage_fill_yesterday

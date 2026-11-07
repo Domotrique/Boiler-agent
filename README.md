@@ -118,16 +118,16 @@ git subtree push --prefix=agent connecteur main
 ```
 
 L'image est construite par le workflow `.github/workflows/image.yml` **du dépôt du connecteur**, qui lance d'abord
-les tests et vérifie que `AGENT_VERSION` correspond à l'étiquette. Pour publier la version 1.3.0 :
+les tests et vérifie que `AGENT_VERSION` correspond à l'étiquette. Pour publier la version 1.4.0 :
 
 ```sh
 git clone https://github.com/Domotrique/Boiler-agent.git && cd Boiler-agent
-git tag v1.3.0
-git push origin v1.3.0
+git tag v1.4.0
+git push origin v1.4.0
 ```
 
-(ou une release GitHub avec l'étiquette `v1.3.0` : ses archives ne contiennent que le connecteur). L'image
-`ghcr.io/domotrique/granulink-agent` reçoit les étiquettes `1.3.0`, `1` et `latest` (elle garde son nom,
+(ou une release GitHub avec l'étiquette `v1.4.0` : ses archives ne contiennent que le connecteur). L'image
+`ghcr.io/domotrique/granulink-agent` reçoit les étiquettes `1.4.0`, `1` et `latest` (elle garde son nom,
 différent de celui du dépôt : les commandes déjà données aux clients restent valables). À la première
 publication, le paquet est créé et rattaché au dépôt du connecteur ; il doit être **public** (Package settings →
 Change visibility) pour que les clients le téléchargent sans compte GitHub. Si le paquet existe déjà, rattaché à

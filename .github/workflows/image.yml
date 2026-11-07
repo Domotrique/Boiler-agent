@@ -1,9 +1,9 @@
 # Publie l'image Docker du connecteur Granulink sur GitHub Container Registry
 # (ghcr.io/<propriétaire>/granulink-agent), pour PC/NAS (amd64) et Raspberry Pi (arm64, armv7).
 #
-# Déclenchement : pousser une étiquette de version, v1.3.0 ou 1.3.0 (git tag v1.3.0 && git push origin v1.3.0), ou
+# Déclenchement : pousser une étiquette de version, v1.4.0 ou 1.4.0 (git tag v1.4.0 && git push origin v1.4.0), ou
 # publier une release avec cette étiquette. Lancé à la main depuis l'onglet Actions, il ne publie qu'une image de
-# test étiquetée sha-<commit> (ni 1.3.0, ni 1, ni latest).
+# test étiquetée sha-<commit> (ni 1.4.0, ni 1, ni latest).
 # Ce dépôt ne contient que le connecteur : l'image n'embarque que granulink-agent.mjs (.dockerignore).
 name: Image du connecteur
 

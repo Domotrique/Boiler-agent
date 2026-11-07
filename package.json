@@ -1,6 +1,6 @@
 {
   "name": "granulink-agent",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Connecteur local Granulink : relève la chaudière Ökofen (journaux CSV ou interface JSON) et transmet les mesures à Granulink",
   "private": true,
   "type": "module",
