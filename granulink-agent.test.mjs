@@ -22,6 +22,8 @@ import {
   parseBoilerJson,
   decodeBoilerText,
   boilerDetails,
+  jsonStatus,
+  sourcesLabel,
 } from "./granulink-agent.mjs"
 
 describe("connecteur : normalizeUrl", () => {
@@ -328,5 +330,24 @@ describe("connecteur : interface JSON (firmware V4)", () => {
   it("file d'attente bornée : les plus anciens relevés sont abandonnés", () => {
     expect(enqueue([1, 2], [3], 5)).toEqual([1, 2, 3])
     expect(enqueue([1, 2, 3, 4], [5, 6], 5)).toEqual([2, 3, 4, 5, 6])
+  })
+})
+
+describe("connecteur 1.5.0 : interface JSON en plus des journaux CSV", () => {
+  const base = { boilerUrl: "http://192.168.1.20", source: "auto", jsonPort: 4321, jsonPassword: "secret" }
+  it("état transmis à Granulink : port et réponse, jamais le mot de passe", () => {
+    expect(jsonStatus(base)).toEqual({ port: 4321, ok: true })
+    expect(jsonStatus({ ...base, jsonPort: 8080 }, "mot de passe JSON refusé")).toEqual({ port: 8080, ok: false, error: "mot de passe JSON refusé" })
+    expect(JSON.stringify(jsonStatus(base))).not.toContain("secret")
+    // Sans mot de passe : interface non lue, état effacé côté Granulink
+    expect(jsonStatus({ ...base, jsonPassword: null })).toBeNull()
+  })
+  it("sources annoncées au démarrage, port personnalisé compris, mot de passe masqué", () => {
+    expect(sourcesLabel({ ...base, jsonPassword: null })).toBe("journaux CSV")
+    const both = sourcesLabel({ ...base, source: "csv", jsonPort: 8080 })
+    expect(both).toContain("journaux CSV (mesures) + interface JSON http://192.168.1.20:8080/***/all")
+    expect(both).not.toContain("secret")
+    expect(sourcesLabel(base)).toContain("firmware V4")
+    expect(sourcesLabel({ ...base, source: "json" })).toContain("mesures chaque minute")
   })
 })

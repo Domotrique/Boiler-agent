@@ -144,7 +144,7 @@ Développement dans ce dossier seul : `npm ci`, puis `npm test`.
 | `GRANULINK_SERVER` | Adresse de Granulink | obligatoire |
 | `BOILER_URL` | Adresse de la chaudière sur le réseau local | obligatoire |
 | `GRANULINK_PAIRING_CODE` | Code d'appairage (premier démarrage) | — |
-| `BOILER_JSON_PASSWORD` | Mot de passe de l'interface JSON (firmware V4) | — |
+| `BOILER_JSON_PASSWORD` | Mot de passe de l'interface JSON : seule source en firmware V4, en plus des journaux en V2/V3 | — |
 | `BOILER_JSON_PORT` | Port de l'interface JSON | `4321` |
 | `BOILER_SOURCE` | `auto` (journaux CSV, sinon interface JSON), `csv` ou `json` | `auto` |
 | `DATA_DIR` | Dossier du jeton | `./data` (`/data` avec Docker) |
@@ -211,6 +211,15 @@ estimé par la chaudière, part du temps de vis. Avec un fichier `json.propertie
 Touch (une centaine de valeurs en plus, clés `L_` en lecture seule, testé sur V4.02b) s'ajoutent la courbe de
 chauffe, les limites de chauffe, les hystérésis, le cendrier et l'entretien. Elles s'affichent sur la page de la
 chaudière. En firmware V3, elles sont lues une fois par cycle si `BOILER_JSON_PASSWORD` est renseigné.
+
+### Journaux CSV et interface JSON en parallèle (firmware V2/V3, connecteur 1.5.0)
+
+Avec `BOILER_JSON_PASSWORD` sur une chaudière qui a ses journaux, le connecteur lit les deux : les **mesures**
+viennent des journaux CSV, l'interface JSON ajoute à chaque cycle les réglages, compteurs, silo, cendrier et
+entretien. Le port se change avec `BOILER_JSON_PORT` s'il a été modifié sur l'écran (Général › IPConfig). Le
+démarrage annonce les sources lues (mot de passe masqué), et chaque compte rendu transmet à Granulink l'état de
+l'interface JSON : port et dernière erreur (jamais le mot de passe). Une erreur JSON n'interrompt pas les mesures
+des journaux ; elle s'affiche sur la page de la chaudière.
 
 Si la régulation (firmware V3.10c/d) est réglée en allemand, les umlauts rendent la réponse invalide : passer
 l'écran en anglais.

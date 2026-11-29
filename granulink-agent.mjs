@@ -33,7 +33,7 @@ import { hostname } from "node:os"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
 
-export const AGENT_VERSION = "1.4.0"
+export const AGENT_VERSION = "1.5.0"
 
 const LOGFILES_PATH = "/logfiles/pelletronic"
 const BOILER_LISTING_TIMEOUT_MS = 10_000
@@ -540,6 +540,23 @@ async function pair(config) {
   return state
 }
 
+/**
+ * État de l'interface JSON transmis à Granulink à chaque cycle (1.5.0) : port utilisé, réponse ou erreur. null si
+ * l'interface n'est pas lue (pas de mot de passe) : Granulink efface alors l'état précédent.
+ */
+export function jsonStatus(config, error) {
+  if (!config.jsonPassword) return null
+  return { port: config.jsonPort, ok: !error, ...(error ? { error } : {}) }
+}
+
+/** Sources lues, pour le journal du connecteur (mot de passe masqué) */
+export function sourcesLabel(config) {
+  const json = config.jsonPassword ? `interface JSON ${maskedJsonUrl(config.boilerUrl, config.jsonPort)}` : null
+  if (config.source === "json") return `${json} (mesures chaque minute)`
+  if (!json) return "journaux CSV"
+  return `journaux CSV (mesures) + ${json} (réglages, compteurs, silo, cendrier)${config.source === "auto" ? " ; interface JSON seule si les journaux manquent (firmware V4)" : ""}`
+}
+
 /** Un cycle : liste les journaux de la chaudière et envoie ceux qui manquent à Granulink */
 export async function runCycle(config, state) {
   const startedAt = new Date().toISOString()
@@ -598,13 +615,15 @@ export async function runCycle(config, state) {
     }
   }
 
-  // Firmware V3 avec l'interface JSON activée : données détaillées en plus des journaux
+  // Firmware V3 avec l'interface JSON activée : réglages, compteurs, silo, cendrier en plus des mesures des journaux
   let details
+  let jsonError
   if (config.jsonPassword) {
     try {
       details = boilerDetails(await boilerJson(config)) ?? undefined
     } catch (error) {
-      log("debug", `Interface JSON : ${error.message}`)
+      jsonError = error.message
+      log("warn", `Interface JSON (lue en plus des journaux) : ${error.message}`)
     }
   }
 
@@ -622,6 +641,7 @@ export async function runCycle(config, state) {
       startedAt,
       source: "csv",
       details,
+      json: jsonStatus(config, jsonError),
     },
   })
   log(
@@ -726,6 +746,7 @@ export async function runJsonCycle(config, state) {
       startedAt,
       source: "json",
       details: reachable ? (jsonPolling.details ?? undefined) : undefined,
+      json: jsonStatus(config, reachable ? undefined : (jsonPolling.lastError ?? "aucun relevé récent")),
     },
   })
   log("info", `Cycle terminé (interface JSON) : ${rowsInserted} nouvelle(s) mesure(s)${reachable ? "" : " — chaudière injoignable"}`)
@@ -800,7 +821,7 @@ async function main(argv) {
   log(
     "info",
     `Connecteur Granulink ${AGENT_VERSION} — chaudière ${config.boilerUrl}, serveur ${config.server}` +
-      (config.source === "csv" ? ", journaux CSV" : config.jsonPassword ? `, interface JSON ${maskedJsonUrl(config.boilerUrl, config.jsonPort)}` : "")
+      `, ${sourcesLabel(config)}`
   )
   // Journaux CSV (firmware V2/V3) ou interface JSON (V4) ; en mode auto, bascule si les journaux manquent
   let mode = config.source === "json" ? "json" : "csv"
