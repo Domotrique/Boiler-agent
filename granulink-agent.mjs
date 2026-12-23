@@ -33,7 +33,7 @@ import { hostname } from "node:os"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
 
-export const AGENT_VERSION = "1.5.0"
+export const AGENT_VERSION = "1.6.0"
 
 const LOGFILES_PATH = "/logfiles/pelletronic"
 const BOILER_LISTING_TIMEOUT_MS = 10_000
@@ -366,6 +366,26 @@ export function boilerDetails(data) {
   return Object.keys(details).length > 0 ? details : null
 }
 
+/**
+ * État actuel de la chaudière joint à chaque compte rendu (1.6.0) : code du brûleur, températures, pompes et texte
+ * affiché par la régulation. Les journaux CSV ne le donnent qu'avec jusqu'à 2 h de retard. null sans code d'état.
+ */
+export function liveState(data, memory = {}) {
+  const r = readingFromJson(data, new Date(), memory)
+  if (r.boilerStatus === null) return null
+  const text = rawValue(data.pe1.L_statetext)
+  return {
+    boilerStatus: r.boilerStatus,
+    boilerTempC: r.boilerTempC,
+    boilerTempSetC: r.boilerTempSetC,
+    flameTempC: r.flameTempC,
+    modulationPct: r.modulationPct,
+    heatingPumpOn: r.heatingPumpOn,
+    dhwPumpOn: r.dhwPumpOn,
+    statusText: typeof text === "string" && text.trim() ? text.trim() : null,
+  }
+}
+
 /** Ajoute des relevés à la file d'attente, sans dépasser sa capacité (les plus anciens sont abandonnés) */
 export function enqueue(queue, readings, max = MAX_QUEUED_READINGS) {
   const next = [...queue, ...readings]
@@ -617,10 +637,13 @@ export async function runCycle(config, state) {
 
   // Firmware V3 avec l'interface JSON activée : réglages, compteurs, silo, cendrier en plus des mesures des journaux
   let details
+  let live
   let jsonError
   if (config.jsonPassword) {
     try {
-      details = boilerDetails(await boilerJson(config)) ?? undefined
+      const data = await boilerJson(config)
+      details = boilerDetails(data) ?? undefined
+      live = liveState(data, jsonPolling.stateMemory) ?? undefined
     } catch (error) {
       jsonError = error.message
       log("warn", `Interface JSON (lue en plus des journaux) : ${error.message}`)
@@ -641,6 +664,7 @@ export async function runCycle(config, state) {
       startedAt,
       source: "csv",
       details,
+      live,
       json: jsonStatus(config, jsonError),
     },
   })
@@ -656,7 +680,7 @@ export async function runCycle(config, state) {
 // Interface JSON (firmware V4) : relevé minute par minute, file d'attente sur disque, envoi à chaque cycle
 // ---------------------------------------------------------------------------
 
-const jsonPolling = { queue: null, timer: null, lastOkAt: 0, lastError: null, busy: false, stateMemory: {}, details: null }
+const jsonPolling = { queue: null, timer: null, lastOkAt: 0, lastError: null, busy: false, stateMemory: {}, details: null, live: null }
 
 function queueFile(config) {
   return path.join(config.dataDir, "readings-queue.json")
@@ -686,6 +710,7 @@ async function pollJson(config) {
     const data = await boilerJson(config)
     const reading = readingFromJson(data, new Date(), jsonPolling.stateMemory)
     jsonPolling.details = boilerDetails(data)
+    jsonPolling.live = liveState(data, jsonPolling.stateMemory)
     jsonPolling.queue = enqueue(jsonPolling.queue ?? [], [reading])
     jsonPolling.lastOkAt = Date.now()
     jsonPolling.lastError = null
@@ -746,6 +771,7 @@ export async function runJsonCycle(config, state) {
       startedAt,
       source: "json",
       details: reachable ? (jsonPolling.details ?? undefined) : undefined,
+      live: reachable ? (jsonPolling.live ?? undefined) : undefined,
       json: jsonStatus(config, reachable ? undefined : (jsonPolling.lastError ?? "aucun relevé récent")),
     },
   })

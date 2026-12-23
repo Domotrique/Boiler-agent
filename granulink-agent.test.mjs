@@ -19,6 +19,7 @@ import {
   maskedJsonUrl,
   readingFromJson,
   boilerState,
+  liveState,
   parseBoilerJson,
   decodeBoilerText,
   boilerDetails,
@@ -251,6 +252,20 @@ describe("connecteur : interface JSON (firmware V4)", () => {
     // Le code publié par json.properties l'emporte
     expect(boilerState({ L_state: 2147483648, L_state_enum: { val: 99, format: "0:Dauerlauf|…" } })).toBe(99)
     expect(boilerState({})).toBeNull()
+  })
+
+  it("état actuel : code, températures, pompes et texte de la régulation", () => {
+    expect(liveState(v4({}))).toEqual({
+      boilerStatus: 4,
+      boilerTempC: 61.2,
+      boilerTempSetC: 68,
+      flameTempC: 548,
+      modulationPct: 72,
+      heatingPumpOn: true,
+      dhwPumpOn: null,
+      statusText: "Combustion",
+    })
+    expect(liveState(v4({ L_state: "" }))).toBeNull()
   })
 
   it("JSON abîmé par le firmware : guillemet manquant, caractères de contrôle", () => {

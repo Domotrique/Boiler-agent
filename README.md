@@ -221,6 +221,10 @@ démarrage annonce les sources lues (mot de passe masqué), et chaque compte ren
 l'interface JSON : port et dernière erreur (jamais le mot de passe). Une erreur JSON n'interrompt pas les mesures
 des journaux ; elle s'affiche sur la page de la chaudière.
 
+Depuis la version 1.6.0, chaque compte rendu contient aussi l'**état actuel** de la chaudière lu sur l'interface
+JSON : code du brûleur (allumage, combustion, veille…), températures, pompes de chauffage et d'eau chaude, texte
+affiché par la régulation. Le tableau de bord n'attend plus les journaux CSV pour afficher ce que fait la chaudière.
+
 Si la régulation (firmware V3.10c/d) est réglée en allemand, les umlauts rendent la réponse invalide : passer
 l'écran en anglais.
 
